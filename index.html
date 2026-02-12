@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Valentine's Day 💕</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rose: #c0392b; --blush: #e8a0a0; --cream: #fff5f5;
+    --gold: #c9a84c; --deep: #1a0a0a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--deep); font-family:'Cormorant Garamond',serif; color:var(--cream); overflow-x:hidden; cursor:none; }
+
+  #cursor { position:fixed; width:20px; height:20px; background:var(--rose); border-radius:50%; pointer-events:none; z-index:9999; transform:translate(-50%,-50%); transition:width .2s,height .2s,background .2s; mix-blend-mode:screen; }
+  #cursor-trail { position:fixed; width:8px; height:8px; background:var(--blush); border-radius:50%; pointer-events:none; z-index:9998; transform:translate(-50%,-50%); opacity:.7; }
+  #bgCanvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; }
+
+  .section { position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:80px 20px; }
+  .section-title { font-family:'Playfair Display',serif; font-size:clamp(36px,6vw,72px); font-style:italic; color:var(--cream); margin-bottom:12px; text-align:center; }
+  .section-subtitle { font-size:13px; letter-spacing:5px; color:var(--blush); text-transform:uppercase; margin-bottom:50px; text-align:center; }
+  .divider { width:1px; height:80px; background:linear-gradient(180deg,transparent,var(--rose),transparent); margin:0 auto; position:relative; z-index:1; }
+
+  /* HERO */
+  #hero { text-align:center; overflow:hidden; }
+  .hero-label { font-size:13px; letter-spacing:6px; text-transform:uppercase; color:var(--gold); margin-bottom:20px; opacity:0; animation:fadeUp 1s .5s forwards; }
+  .hero-title { font-family:'Playfair Display',serif; font-size:clamp(52px,10vw,120px); font-style:italic; line-height:1; background:linear-gradient(135deg,#fff5f5,#e8a0a0,#c9a84c,#fff5f5); background-size:300%; -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; animation:gradShift 6s infinite alternate, fadeUp 1.2s .3s forwards; opacity:0; }
+  .hero-sub { font-size:clamp(18px,3vw,28px); font-style:italic; color:var(--blush); margin-top:20px; font-weight:300; letter-spacing:2px; opacity:0; animation:fadeUp 1s .9s forwards; }
+  .hero-date { margin-top:16px; font-size:14px; letter-spacing:4px; text-transform:uppercase; color:var(--gold); opacity:0; animation:fadeUp 1s 1.2s forwards; }
+  .scroll-hint { margin-top:60px; font-size:13px; letter-spacing:3px; color:var(--blush); opacity:0; text-transform:uppercase; animation:fadeUp 1s 2s forwards, pulse 2s 3s infinite; }
+
+  /* LOVE CALCULATOR */
+  #love-meter-section { background:linear-gradient(180deg,transparent,rgba(192,57,43,.05),transparent); text-align:center; }
+  .meter-container { width:100%; max-width:520px; margin:0 auto; }
+  .meter-row { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; font-size:22px; color:var(--blush); font-style:italic; }
+  .meter-name-input { background:transparent; border:none; border-bottom:1px solid var(--blush); color:var(--cream); font-family:'Cormorant Garamond',serif; font-size:24px; text-align:center; width:180px; padding:8px; outline:none; margin:0 8px; letter-spacing:2px; }
+  .meter-name-input::placeholder { color:rgba(232,160,160,.35); }
+  .calc-btn { display:block; margin:30px auto 0; padding:14px 40px; background:linear-gradient(135deg,var(--rose),#7b1a1a); border:none; color:white; font-family:'Cormorant Garamond',serif; font-size:18px; letter-spacing:3px; cursor:none; transition:all .3s; text-transform:uppercase; }
+  .calc-btn:hover { transform:scale(1.05); box-shadow:0 0 30px rgba(192,57,43,.5); }
+  .meter-result { margin-top:40px; }
+  .meter-number { font-size:80px; font-family:'Playfair Display',serif; color:var(--rose); line-height:1; transition:transform .3s; }
+  .meter-bar-bg { width:100%; height:6px; background:rgba(255,255,255,.08); border-radius:3px; overflow:hidden; margin:16px 0 12px; }
+  .meter-bar-fill { height:100%; background:linear-gradient(90deg,#7b1a1a,var(--rose),var(--blush),var(--gold)); border-radius:3px; width:0%; transition:width 1s cubic-bezier(.77,0,.175,1); }
+  .meter-verdict { font-size:20px; font-style:italic; color:var(--blush); min-height:30px; }
+  .compatibility-traits { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:20px; }
+  .trait-pill { padding:6px 18px; border:1px solid rgba(192,57,43,.3); font-size:14px; letter-spacing:1px; color:var(--blush); opacity:0; transform:translateY(10px); }
+  .trait-pill.appear { animation:fadeUp .5s forwards; }
+
+  /* ENVELOPE */
+  #letter-section { text-align:center; }
+  .envelope-wrap { perspective:800px; margin:0 auto; width:clamp(280px,60vw,460px); }
+  .envelope { width:100%; aspect-ratio:1.6/1; position:relative; cursor:none; transform-style:preserve-3d; transition:transform .6s; }
+  .envelope:hover { transform:rotateY(5deg) rotateX(-5deg) scale(1.03); }
+  .env-body { position:absolute; inset:0; background:linear-gradient(135deg,#2a0a0a,#3d1010); border:1px solid rgba(192,57,43,.3); box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 40px rgba(192,57,43,.05); }
+  .env-flap { position:absolute; top:0; left:0; width:100%; height:50%; clip-path:polygon(0 0,50% 60%,100% 0); background:linear-gradient(180deg,#3d1010,#2a0a0a); border-bottom:1px solid rgba(192,57,43,.3); transform-origin:top center; transition:transform .6s cubic-bezier(.77,0,.175,1); }
+  .envelope.open .env-flap { transform:rotateX(-180deg); }
+  .env-left { position:absolute; bottom:0; left:0; width:50%; height:55%; clip-path:polygon(0 100%,100% 0,0 0); background:linear-gradient(135deg,#250808,#1a0505); border-right:1px solid rgba(192,57,43,.2); }
+  .env-right { position:absolute; bottom:0; right:0; width:50%; height:55%; clip-path:polygon(100% 100%,0 0,100% 0); background:linear-gradient(225deg,#250808,#1a0505); border-left:1px solid rgba(192,57,43,.2); }
+  .env-seal { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:50px; height:50px; background:radial-gradient(circle,var(--rose),#7b1a1a); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:22px; box-shadow:0 0 20px rgba(192,57,43,.6); transition:all .6s; z-index:5; }
+  .envelope.open .env-seal { transform:translate(-50%,-50%) scale(0); opacity:0; }
+  .env-hint { margin-top:20px; font-size:13px; letter-spacing:3px; text-transform:uppercase; color:rgba(232,160,160,.45); transition:opacity .4s; }
+  .letter-popup { max-width:500px; margin:40px auto 0; background:linear-gradient(135deg,rgba(42,10,10,.95),rgba(26,5,5,.98)); border:1px solid rgba(192,57,43,.3); padding:50px 40px; text-align:center; display:none; animation:letterReveal .8s ease forwards; box-shadow:0 30px 80px rgba(0,0,0,.6); position:relative; }
+  .letter-popup::before { content:''; position:absolute; top:20px; left:20px; right:20px; bottom:20px; border:1px solid rgba(192,57,43,.1); pointer-events:none; }
+  .letter-popup.visible { display:block; }
+  .letter-popup p { font-size:18px; line-height:2; font-style:italic; color:var(--blush); font-weight:300; }
+  .letter-popup .signature { margin-top:30px; font-family:'Playfair Display',serif; font-size:28px; font-style:italic; color:var(--gold); }
+
+  /* LOVE LANGUAGE QUIZ */
+  #quiz-section { text-align:center; }
+  .quiz-card { max-width:580px; width:100%; background:linear-gradient(135deg,rgba(42,10,10,.9),rgba(26,5,5,.95)); border:1px solid rgba(192,57,43,.25); padding:50px 44px; position:relative; }
+  .quiz-card::before { content:''; position:absolute; top:16px; left:16px; right:16px; bottom:16px; border:1px solid rgba(192,57,43,.08); pointer-events:none; }
+  .quiz-progress-bar { width:100%; height:2px; background:rgba(255,255,255,.06); margin-bottom:32px; border-radius:1px; overflow:hidden; }
+  .quiz-progress-fill { height:100%; background:linear-gradient(90deg,var(--rose),var(--gold)); border-radius:1px; transition:width .5s ease; }
+  .quiz-step-label { font-size:11px; letter-spacing:4px; text-transform:uppercase; color:rgba(201,168,76,.55); margin-bottom:16px; }
+  .quiz-question { font-family:'Playfair Display',serif; font-size:clamp(20px,3vw,26px); font-style:italic; color:var(--cream); line-height:1.55; margin-bottom:34px; min-height:70px; }
+  .quiz-options { display:flex; flex-direction:column; gap:11px; }
+  .quiz-opt { padding:14px 22px; text-align:left; background:rgba(255,255,255,.02); border:1px solid rgba(255,255,255,.08); color:var(--blush); font-family:'Cormorant Garamond',serif; font-size:17px; cursor:none; transition:all .25s; letter-spacing:.5px; position:relative; overflow:hidden; }
+  .quiz-opt::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(192,57,43,.15),rgba(192,57,43,.05)); transform:translateX(-100%); transition:transform .35s cubic-bezier(.77,0,.175,1); }
+  .quiz-opt:hover::before { transform:translateX(0); }
+  .quiz-opt:hover { border-color:rgba(192,57,43,.5); color:var(--cream); padding-left:30px; }
+  .quiz-opt.selected { border-color:var(--rose); background:rgba(192,57,43,.12); color:var(--cream); }
+  .quiz-result { display:none; animation:fadeUp .7s ease; }
+  .quiz-result.show { display:block; }
+  .love-lang-badge { font-size:56px; margin-bottom:16px; }
+  .love-lang-name { font-family:'Playfair Display',serif; font-size:36px; font-style:italic; color:var(--gold); margin-bottom:16px; }
+  .love-lang-desc { font-size:17px; font-style:italic; color:var(--blush); line-height:1.85; margin-bottom:28px; }
+  .quiz-restart { padding:12px 32px; background:transparent; border:1px solid rgba(192,57,43,.4); color:var(--blush); font-family:'Cormorant Garamond',serif; font-size:16px; letter-spacing:3px; text-transform:uppercase; cursor:none; transition:all .3s; }
+  .quiz-restart:hover { border-color:var(--rose); color:var(--cream); }
+
+  /* MEMORY GAME */
+  #memory-section { text-align:center; }
+  .memory-stats { display:flex; gap:40px; justify-content:center; margin-bottom:36px; flex-wrap:wrap; }
+  .stat-box { text-align:center; }
+  .stat-num { font-family:'Playfair Display',serif; font-size:44px; color:var(--rose); line-height:1; }
+  .stat-label { font-size:11px; letter-spacing:4px; text-transform:uppercase; color:var(--blush); margin-top:4px; }
+  .memory-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; max-width:460px; width:100%; margin:0 auto; }
+  .mem-card { aspect-ratio:1; perspective:600px; cursor:none; }
+  .mem-card-inner { width:100%; height:100%; position:relative; transform-style:preserve-3d; transition:transform .5s cubic-bezier(.77,0,.175,1); }
+  .mem-card.flipped .mem-card-inner { transform:rotateY(180deg); }
+  .mem-card.matched .mem-card-inner { transform:rotateY(180deg); }
+  .mem-card.matched .card-front { border-color:var(--gold); background:rgba(201,168,76,.1); box-shadow:0 0 18px rgba(201,168,76,.3); }
+  .card-back, .card-front { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:flex; align-items:center; justify-content:center; border-radius:2px; }
+  .card-back { background:linear-gradient(135deg,#2a0a0a,#3d1010); border:1px solid rgba(192,57,43,.25); font-size:22px; color:rgba(192,57,43,.4); transition:border-color .3s; }
+  .card-back:hover { border-color:rgba(192,57,43,.6); }
+  .card-front { background:linear-gradient(135deg,rgba(42,10,10,.95),rgba(61,16,16,.9)); border:1px solid rgba(192,57,43,.5); font-size:30px; transform:rotateY(180deg); }
+  .memory-msg { margin-top:28px; font-size:18px; font-style:italic; color:var(--blush); min-height:28px; }
+  .restart-mem { margin-top:24px; padding:12px 32px; background:transparent; border:1px solid rgba(192,57,43,.4); color:var(--blush); font-family:'Cormorant Garamond',serif; font-size:16px; letter-spacing:3px; text-transform:uppercase; cursor:none; transition:all .3s; }
+  .restart-mem:hover { border-color:var(--rose); color:var(--cream); }
+
+  /* YES/NO */
+  #yesno-section { text-align:center; }
+  .question-card { background:linear-gradient(135deg,rgba(42,10,10,.9),rgba(26,5,5,.95)); border:1px solid rgba(192,57,43,.3); padding:60px 50px; max-width:500px; margin:0 auto; position:relative; }
+  .question-card::before { content:''; position:absolute; top:18px; left:18px; right:18px; bottom:18px; border:1px solid rgba(192,57,43,.1); pointer-events:none; }
+  .question-text { font-family:'Playfair Display',serif; font-size:clamp(24px,4vw,40px); font-style:italic; color:var(--cream); margin-bottom:40px; line-height:1.4; }
+  .answer-btns { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; }
+  .yes-btn, .no-btn { padding:16px 48px; font-family:'Cormorant Garamond',serif; font-size:20px; letter-spacing:3px; text-transform:uppercase; cursor:none; transition:all .3s; }
+  .yes-btn { background:linear-gradient(135deg,var(--rose),#7b1a1a); border:none; color:white; }
+  .yes-btn:hover { transform:scale(1.08); box-shadow:0 0 40px rgba(192,57,43,.7); }
+  .no-btn { background:transparent; border:1px solid rgba(255,255,255,.2); color:var(--blush); }
+  .answer-message { margin-top:30px; font-size:22px; font-style:italic; color:var(--gold); min-height:36px; font-family:'Playfair Display',serif; opacity:0; transition:opacity .5s; }
+  .answer-message.show { opacity:1; }
+
+  #footer { text-align:center; padding:80px 20px; position:relative; z-index:1; }
+  .footer-heart { font-size:60px; display:block; animation:heartBeat 1.4s infinite; cursor:none; }
+  .footer-text { font-size:14px; letter-spacing:4px; color:var(--blush); text-transform:uppercase; margin-top:20px; }
+
+  .petal { position:fixed; pointer-events:none; z-index:0; opacity:0; font-size:16px; animation:petalFall linear forwards; }
+  .ripple { position:fixed; border-radius:50%; background:rgba(192,57,43,.15); pointer-events:none; z-index:999; animation:rippleOut .6s ease forwards; }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes gradShift { 0% { background-position:0% 50%; } 100% { background-position:100% 50%; } }
+  @keyframes pulse { 0%,100% { opacity:.5; } 50% { opacity:1; } }
+  @keyframes heartBeat { 0%,100% { transform:scale(1); } 14% { transform:scale(1.15); } 28% { transform:scale(1); } 42% { transform:scale(1.1); } 70% { transform:scale(1); } }
+  @keyframes letterReveal { from { opacity:0; transform:translateY(20px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+  @keyframes petalFall { 0% { transform:translateY(-20px) rotate(0deg); opacity:.9; } 100% { transform:translateY(110vh) rotate(720deg); opacity:0; } }
+  @keyframes rippleOut { from { transform:translate(-50%,-50%) scale(0); opacity:1; } to { transform:translate(-50%,-50%) scale(4); opacity:0; } }
+
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:var(--deep); }
+  ::-webkit-scrollbar-thumb { background:var(--rose); border-radius:2px; }
+
+  @media(max-width:600px) {
+    .letter-popup,.question-card { padding:30px 22px; }
+    .answer-btns { flex-direction:column; align-items:center; }
+    .quiz-card { padding:36px 22px; }
+    .memory-grid { gap:8px; max-width:320px; }
+    .card-front,.card-back { font-size:22px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+<canvas id="bgCanvas"></canvas>
+
+<!-- HERO -->
+<section class="section" id="hero">
+  <p class="hero-label">A message for you</p>
+  <h1 class="hero-title">Happy Valentine's<br>Day</h1>
+  <p class="hero-sub">Every heartbeat whispers your name</p>
+  <p class="hero-date">February 14 · 2025</p>
+  <p class="scroll-hint">↓ Scroll to explore</p>
+</section>
+
+<div class="divider"></div>
+
+<!-- LOVE CALCULATOR -->
+<section class="section" id="love-meter-section">
+  <p class="section-subtitle">What the stars say</p>
+  <h2 class="section-title">Love Calculator</h2>
+  <div class="meter-container">
+    <div class="meter-row">
+      <input type="text" class="meter-name-input" id="name1" placeholder="Your name" maxlength="14">
+      <span>♥</span>
+      <input type="text" class="meter-name-input" id="name2" placeholder="Their name" maxlength="14">
+    </div>
+    <button class="calc-btn" onclick="calcLove()">Calculate our love</button>
+    <div class="meter-result" id="meterResult" style="display:none">
+      <div class="meter-number" id="meterNum"></div>
+      <div class="meter-bar-bg"><div class="meter-bar-fill" id="meterFill"></div></div>
+      <div class="meter-verdict" id="meterText"></div>
+      <div class="compatibility-traits" id="loveTraits"></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECRET LETTER -->
+<section class="section" id="letter-section">
+  <p class="section-subtitle">Open with care</p>
+  <h2 class="section-title">A Secret Letter</h2>
+  <div class="envelope-wrap">
+    <div class="envelope" id="envelope" onclick="openEnvelope()">
+      <div class="env-body"></div>
+      <div class="env-flap"></div>
+      <div class="env-left"></div>
+      <div class="env-right"></div>
+      <div class="env-seal">♥</div>
+    </div>
+  </div>
+  <p class="env-hint" id="envHint">click to unseal</p>
+  <div class="letter-popup" id="letterPopup">
+    <p>In a world of millions, my heart chose you — and it would choose you again.<br><br>
+    You’re not just my love… you’re my favorite forever.<br><br>
+    Every heartbeat of mine whispers your name.</p>
+    <p class="signature">— Yours, always ♥</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- LOVE LANGUAGE QUIZ -->
+<section class="section" id="quiz-section">
+  <p class="section-subtitle">Know yourself</p>
+  <h2 class="section-title">Love Language Quiz</h2>
+  <div class="quiz-card">
+    <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizProgress" style="width:0%"></div></div>
+    <p class="quiz-step-label" id="quizStepLabel">Question 1 of 5</p>
+    <p class="quiz-question" id="quizQuestion"></p>
+    <div class="quiz-options" id="quizOptions"></div>
+    <div class="quiz-result" id="quizResult">
+      <div class="love-lang-badge" id="langBadge"></div>
+      <div class="love-lang-name" id="langName"></div>
+      <div class="love-lang-desc" id="langDesc"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Take it again</button>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MEMORY MATCH GAME -->
+<section class="section" id="memory-section">
+  <p class="section-subtitle">A game of the heart</p>
+  <h2 class="section-title">Memory Match</h2>
+  <div class="memory-stats">
+    <div class="stat-box"><div class="stat-num" id="moveCount">0</div><div class="stat-label">Moves</div></div>
+    <div class="stat-box"><div class="stat-num" id="matchCount">0</div><div class="stat-label">Matches</div></div>
+    <div class="stat-box"><div class="stat-num" id="timerCount">0</div><div class="stat-label">Seconds</div></div>
+  </div>
+  <div class="memory-grid" id="memoryGrid"></div>
+  <p class="memory-msg" id="memoryMsg">Flip the cards to find matching pairs ♥</p>
+  <button class="restart-mem" onclick="initMemory()">Shuffle &amp; restart</button>
+</section>
+
+<div class="divider"></div>
+
+<!-- TELL ME THE TRUTH -->
+<section class="section" id="yesno-section">
+  <p class="section-subtitle">One question</p>
+  <h2 class="section-title">Tell Me the Truth</h2>
+  <div class="question-card">
+    <p class="question-text" id="questionText">Will you be my Valentine? 🌹</p>
+    <div class="answer-btns">
+      <button class="yes-btn" onclick="answerYes()">Yes ♥</button>
+      <button class="no-btn" id="noBtn" onmouseover="runAway(this)" onclick="answerNo()">Maybe later</button>
+    </div>
+    <p class="answer-message" id="answerMsg"></p>
+  </div>
+</section>
+
+<footer id="footer">
+  <span class="footer-heart">♥</span>
+  <p class="footer-text">Made with love · Happy Valentine's Day</p>
+</footer>
+
+<script>
+/* ── CURSOR ── */
+const cursor=document.getElementById('cursor'), trail=document.getElementById('cursor-trail');
+let mx=0,my=0,tx=0,ty=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+setInterval(()=>{tx+=(mx-tx)*.18;ty+=(my-ty)*.18;trail.style.left=tx+'px';trail.style.top=ty+'px';},16);
+document.addEventListener('mousedown',()=>{cursor.style.width='30px';cursor.style.height='30px';cursor.style.background='#e8a0a0';createRipple(mx,my);});
+document.addEventListener('mouseup',()=>{cursor.style.width='20px';cursor.style.height='20px';cursor.style.background='var(--rose)';});
+document.addEventListener('click',e=>createRipple(e.clientX,e.clientY));
+function createRipple(x,y){const r=document.createElement('div');r.className='ripple';r.style.cssText=`left:${x}px;top:${y}px;width:40px;height:40px;`;document.body.appendChild(r);setTimeout(()=>r.remove(),700);}
+
+/* ── CANVAS HEARTS ── */
+const canvas=document.getElementById('bgCanvas'),ctx=canvas.getContext('2d');
+let W,H,hearts=[];
+function resizeCanvas(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resizeCanvas();window.addEventListener('resize',resizeCanvas);
+class Heart{constructor(x,y,size,speed,big){this.x=x!==undefined?x:Math.random()*W;this.y=y!==undefined?y:Math.random()*H+H;this.size=size||(Math.random()*14+4);this.speed=speed||(Math.random()*.8+.2);this.alpha=Math.random()*.4+.05;this.drift=(Math.random()-.5)*.5;this.rot=Math.random()*Math.PI*2;this.rotSpeed=(Math.random()-.5)*.02;this.big=big||false;this.color=big?`rgba(192,57,43,${this.alpha*2})`:`rgba(192,57,43,${this.alpha})`;}
+draw(){ctx.save();ctx.translate(this.x,this.y);ctx.rotate(this.rot);ctx.globalAlpha=this.alpha;ctx.fillStyle=this.color;ctx.beginPath();const s=this.size;ctx.moveTo(0,-s*.3);ctx.bezierCurveTo(s*.5,-s,s,-s*.5,0,s*.5);ctx.bezierCurveTo(-s,-s*.5,-s*.5,-s,0,-s*.3);ctx.fill();ctx.restore();}
+update(){this.y-=this.speed;this.x+=this.drift;this.rot+=this.rotSpeed;if(this.y<-50){this.y=H+50;this.x=Math.random()*W;}}}
+for(let i=0;i<40;i++)hearts.push(new Heart());
+function animateCanvas(){ctx.clearRect(0,0,W,H);hearts.forEach(h=>{h.update();h.draw();});requestAnimationFrame(animateCanvas);}
+animateCanvas();
+function triggerHearts(ox,oy){for(let i=0;i<20;i++)setTimeout(()=>{const h=new Heart((ox||W/2)+(Math.random()-.5)*300,(oy||H/2)+(Math.random()-.5)*200,Math.random()*20+10,1.5,true);h.alpha=.85;h.speed=Math.random()*3+2;hearts.push(h);},i*80);}
+
+/* ── PETALS ── */
+function spawnPetal(){const p=document.createElement('div');p.className='petal';const e=['🌸','🌺','🌹','💕','✿','❀'];p.textContent=e[Math.floor(Math.random()*e.length)];p.style.left=Math.random()*100+'vw';const dur=Math.random()*4+3;p.style.animation=`petalFall ${dur}s linear forwards`;p.style.fontSize=(Math.random()*12+10)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),dur*1000);}
+setInterval(spawnPetal,700);
+
+/* ── PARALLAX ── */
+window.addEventListener('mousemove',e=>{const dx=(e.clientX/window.innerWidth-.5)*20,dy=(e.clientY/window.innerHeight-.5)*20;document.getElementById('hero').style.transform=`translate(${dx*.3}px,${dy*.3}px)`;});
+
+/* ── LOVE CALCULATOR ── */
+function calcLove(){
+  const n1=document.getElementById('name1').value.trim(),n2=document.getElementById('name2').value.trim();
+  if(!n1||!n2){alert('Please enter both names ♥');return;}
+  let hash=0;for(let c of(n1+n2).toLowerCase())hash=((hash<<5)-hash)+c.charCodeAt(0);
+  const pct=Math.abs(hash%38)+62;
+  const res=document.getElementById('meterResult');res.style.display='block';
+  document.getElementById('meterNum').textContent=pct+'%';
+  setTimeout(()=>document.getElementById('meterFill').style.width=pct+'%',60);
+  const msgs=['A love written in the stars ✨','Made for each other, truly 💫','Your hearts beat as one ♥','The universe approves completely 🌙','Soulmates, beyond any doubt 💘','A love story for the ages 🌹'];
+  document.getElementById('meterText').textContent=msgs[Math.abs(hash)%msgs.length];
+  const pool=pct>80?['Soul-deep connection','Written in the stars','Magnetic chemistry','Timeless bond','Perfect harmony']:['Beautifully balanced','A tender warmth','Growing stronger','Full of promise','Endearing spark'];
+  const tEl=document.getElementById('loveTraits');tEl.innerHTML='';
+  pool.forEach((t,i)=>{const pill=document.createElement('div');pill.className='trait-pill';pill.textContent=t;tEl.appendChild(pill);setTimeout(()=>pill.classList.add('appear'),300+i*120);});
+  document.getElementById('meterNum').style.transform='scale(1.2)';
+  setTimeout(()=>document.getElementById('meterNum').style.transform='',500);
+  triggerHearts();
+}
+
+/* ── ENVELOPE ── */
+let envOpened=false;
+function openEnvelope(){if(envOpened)return;envOpened=true;document.getElementById('envelope').classList.add('open');document.getElementById('envHint').style.opacity='0';setTimeout(()=>{document.getElementById('letterPopup').classList.add('visible');triggerHearts();},700);}
+
+/* ── LOVE LANGUAGE QUIZ ── */
+const quizData=[
+  {q:"After a long day, what means the most to you?",opts:[{text:"A long warm hug that says everything",lang:'touch'},{text:"Hearing \"I'm so proud of you\"",lang:'words'},{text:"They surprise you with your favourite meal",lang:'gifts'},{text:"They sit quietly beside you, no phone",lang:'time'}]},
+  {q:"Your partner is busy all week. Which gesture moves you most?",opts:[{text:"A handwritten note left on your pillow",lang:'words'},{text:"They hold your hand without saying a word",lang:'touch'},{text:"They handle an errand you've been dreading",lang:'acts'},{text:"They carve out one evening just for you two",lang:'time'}]},
+  {q:"Which birthday memory would stay with you forever?",opts:[{text:"A heartfelt letter that made you cry",lang:'words'},{text:"A thoughtful gift they searched months for",lang:'gifts'},{text:"Slow dancing together under string lights",lang:'touch'},{text:"A whole unplanned day — just you both",lang:'time'}]},
+  {q:"When you're feeling low, what truly helps?",opts:[{text:"Being held close until the feeling passes",lang:'touch'},{text:"Them sitting with you in silence",lang:'time'},{text:"A small token — flowers, chocolate, a note",lang:'gifts'},{text:"Hearing \"I love you, and I'm here always\"",lang:'words'}]},
+  {q:"If love were a scene in a film, yours would be…",opts:[{text:"A slow dance in an empty kitchen",lang:'touch'},{text:"Reading love letters by candlelight",lang:'words'},{text:"Cooking a complicated meal together from scratch",lang:'acts'},{text:"A road trip with no particular destination",lang:'time'}]}
+];
+const langResults={
+  touch:{badge:'🤗',name:'Physical Touch',desc:'You speak in warmth and closeness. A held hand or a quiet embrace tells you everything words cannot. Your heart lives in the tender language of nearness.'},
+  words:{badge:'💬',name:'Words of Affirmation',desc:'You are nourished by language. The right words at the right moment can move mountains in your heart. Spoken love is your truest love.'},
+  gifts:{badge:'🎁',name:'Receiving Gifts',desc:'For you, a thoughtful gesture is a symbol of being truly seen. Not the price tag — but the intention behind it — that is what undoes you.'},
+  acts:{badge:'🛠',name:'Acts of Service',desc:'Love, to you, is expressed through action. When someone lightens your load without being asked, you know — deeply and certainly — that you are loved.'},
+  time:{badge:'⏳',name:'Quality Time',desc:'Your love language is presence. Undivided, unhurried, and fully here. Nothing says "I love you" like someone choosing to spend their most precious resource — time — with you.'}
+};
+let quizScores={touch:0,words:0,gifts:0,acts:0,time:0},currentQ=0;
+
+function renderQuestion(){
+  const d=quizData[currentQ];
+  document.getElementById('quizQuestion').textContent=d.q;
+  document.getElementById('quizStepLabel').textContent=`Question ${currentQ+1} of ${quizData.length}`;
+  document.getElementById('quizProgress').style.width=((currentQ/quizData.length)*100)+'%';
+  const opts=document.getElementById('quizOptions');opts.innerHTML='';opts.style.display='flex';
+  document.getElementById('quizResult').classList.remove('show');
+  [...d.opts].sort(()=>Math.random()-.5).forEach(o=>{
+    const btn=document.createElement('button');btn.className='quiz-opt';btn.textContent=o.text;
+    btn.onclick=()=>{Array.from(opts.children).forEach(b=>{b.classList.remove('selected');b.style.pointerEvents='none';});btn.classList.add('selected');quizScores[o.lang]++;setTimeout(()=>{currentQ++;currentQ<quizData.length?renderQuestion():showQuizResult();},480);};
+    opts.appendChild(btn);
+  });
+}
+function showQuizResult(){
+  document.getElementById('quizOptions').style.display='none';
+  document.getElementById('quizProgress').style.width='100%';
+  document.getElementById('quizStepLabel').textContent='Your love language is…';
+  document.getElementById('quizQuestion').textContent='';
+  const top=Object.entries(quizScores).sort((a,b)=>b[1]-a[1])[0][0];
+  const r=langResults[top];
+  document.getElementById('langBadge').textContent=r.badge;
+  document.getElementById('langName').textContent=r.name;
+  document.getElementById('langDesc').textContent=r.desc;
+  document.getElementById('quizResult').classList.add('show');
+  triggerHearts();
+}
+function restartQuiz(){quizScores={touch:0,words:0,gifts:0,acts:0,time:0};currentQ=0;renderQuestion();}
+renderQuestion();
+
+/* ── MEMORY MATCH ── */
+const memEmojis=['💘','🌹','💌','🫦','🌷','✨','🎀','💎'];
+let flippedCards=[],matchedPairs=0,moves=0,memTimer=0,memInterval=null,memLocked=false;
+function initMemory(){
+  clearInterval(memInterval);moves=0;matchedPairs=0;memTimer=0;memLocked=false;flippedCards=[];
+  ['moveCount','matchCount','timerCount'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('memoryMsg').textContent='Flip the cards to find matching pairs ♥';
+  const pairs=[...memEmojis,...memEmojis].sort(()=>Math.random()-.5);
+  const grid=document.getElementById('memoryGrid');grid.innerHTML='';
+  pairs.forEach((emoji,i)=>{
+    const card=document.createElement('div');card.className='mem-card';
+    card.innerHTML=`<div class="mem-card-inner"><div class="card-back">♥</div><div class="card-front">${emoji}</div></div>`;
+    card.dataset.emoji=emoji;card.onclick=()=>flipCard(card);grid.appendChild(card);
+  });
+  memInterval=setInterval(()=>{memTimer++;document.getElementById('timerCount').textContent=memTimer;},1000);
+}
+function flipCard(card){
+  if(memLocked||card.classList.contains('flipped')||card.classList.contains('matched'))return;
+  card.classList.add('flipped');flippedCards.push(card);
+  if(flippedCards.length===2){
+    memLocked=true;moves++;document.getElementById('moveCount').textContent=moves;
+    const[a,b]=flippedCards;
+    if(a.dataset.emoji===b.dataset.emoji){
+      matchedPairs++;document.getElementById('matchCount').textContent=matchedPairs;
+      setTimeout(()=>{a.classList.add('matched');b.classList.add('matched');a.classList.remove('flipped');b.classList.remove('flipped');flippedCards=[];memLocked=false;
+        if(matchedPairs===memEmojis.length){clearInterval(memInterval);const msgs=[`All ${memEmojis.length} pairs found in ${moves} moves! 🌹`,`Perfect memory — just like how I remember every moment with you ♥`,`${moves} moves & ${memTimer}s — love always finds its match ✨`];document.getElementById('memoryMsg').textContent=msgs[Math.floor(Math.random()*msgs.length)];triggerHearts();}
+      },400);
+    } else {
+      setTimeout(()=>{a.classList.remove('flipped');b.classList.remove('flipped');flippedCards=[];memLocked=false;},900);
+    }
+  }
+}
+initMemory();
+
+/* ── YES / NO ── */
+const noResponses=["Oh come on, you know you want to 😊","Surely you mean yes? 💕","I'll wait here all day 🌹","The heart knows the truth ♥","Please? I made you a love calculator 🥺","Fine… I'll ask again. Will you? 😄"];
+let noCount=0;
+function answerYes(){document.getElementById('answerMsg').textContent='🎉 You just made my whole year! ♥';document.getElementById('answerMsg').classList.add('show');document.getElementById('questionText').textContent='I knew it all along... 💕';triggerHearts();for(let i=0;i<10;i++)setTimeout(spawnPetal,i*140);}
+function answerNo(){const m=document.getElementById('answerMsg');m.textContent=noResponses[noCount%noResponses.length];m.classList.add('show');noCount++;}
+function runAway(btn){btn.style.position='fixed';btn.style.left=Math.floor(Math.random()*(window.innerWidth-140))+'px';btn.style.top=Math.floor(Math.random()*(window.innerHeight-80))+'px';btn.style.zIndex='9000';btn.style.transition='all .3s ease';}
+</script>
+</body>
+</html>
